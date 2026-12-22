@@ -1,0 +1,27 @@
+{
+  "id": "builtin.auto-approval",
+  "name": "自动审批",
+  "summary": "智能体的命令先判断风险，再放行、询问或拦下",
+  "description": "审批模式先筛一遍再问你，自动模式按风险直接放行或拦下。每次判断都有记录。",
+  "hasSettings": true,
+  "locked": false,
+  "defaultEnabled": true,
+  "program": "approval",
+  "routes": [
+    "/vantaloom.plugins.auto_approval.v1.AutoApprovalService/"
+  ],
+  "provides": [
+    "auto-approval",
+    "storage.usage.auto-approval"
+  ],
+  "optionalInject": [
+    "jev",
+    "danger-reflection",
+    "model-gateway",
+    "conversations"
+  ],
+  "frontend": {
+    "entry": "web/index.mjs",
+    "css": "web/style.css"
+  }
+}

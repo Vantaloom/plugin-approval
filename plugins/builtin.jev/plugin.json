@@ -1,0 +1,23 @@
+{
+  "id": "builtin.jev",
+  "name": "语义护栏",
+  "summary": "用 JEV 模型给命令打风险分",
+  "description": "从模型网关里选一条 JEV 渠道，给命令打风险分，供自动审批使用。",
+  "hasSettings": true,
+  "locked": false,
+  "defaultEnabled": true,
+  "program": "approval",
+  "routes": [
+    "/vantaloom.plugins.jev.v1.JevService/"
+  ],
+  "provides": [
+    "jev"
+  ],
+  "optionalInject": [
+    "model-gateway"
+  ],
+  "frontend": {
+    "entry": "web/index.mjs",
+    "css": "web/style.css"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "official.approval",
+  "kind": "suite",
+  "name": "命令审批",
+  "version": "3.1.0",
+  "api": "1.1",
+  "publisher": "Vantaloom",
+  "official": true,
+  "category": "tool",
+  "summary": "自动判断智能体的命令能不能执行",
+  "description": "智能体要执行的命令先在这里判断风险，安全的放行，有风险的再问你或拦下。自动审批和语义护栏各是一个插件，可以单独停用。",
+  "permissions": [
+    "model",
+    "filesystem",
+    "process"
+  ],
+  "plugins": [
+    "builtin.auto-approval",
+    "builtin.jev"
+  ]
+}
