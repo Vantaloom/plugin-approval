@@ -15,6 +15,7 @@
     "process"
   ],
   "requires": {
+    "official.models": "3.2.0",
     "official.conversations": "3.2.0"
   },
   "plugins": [
