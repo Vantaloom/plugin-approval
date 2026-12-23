@@ -2,6 +2,9 @@ export const NS = "jev"
 
 export const MESSAGES = {
   zh: {
+    "load.failure": "语义护栏读取失败",
+    "load.hint": "请检查当前电脑的连接和审批插件状态，重试前会保留现有配置。",
+    "load.retry": "重新读取",
     "rollback.title": "智能回退", "rollback.enabled": "辅助判断不确定的文件",
     "rollback.batch": "每批最多评估项数", "rollback.rounds": "累计轮数", "rollback.idle": "静默等待",
     "rollback.interval": "请求最短间隔", "rollback.confidence": "建议置信度阈值",
@@ -72,6 +75,9 @@ export const MESSAGES = {
     "bench.noReason": "没有说明原因",
   },
   en: {
+    "load.failure": "Could not load semantic guardrails",
+    "load.hint": "Check this machine’s connection and the approval plugin. Existing settings are preserved.",
+    "load.retry": "Reload",
     "rollback.title": "Smart rollback", "rollback.enabled": "Score uncertain changes",
     "rollback.batch": "Maximum items per batch", "rollback.rounds": "Turns per batch", "rollback.idle": "Idle delay",
     "rollback.interval": "Minimum request interval", "rollback.confidence": "Recommendation confidence",

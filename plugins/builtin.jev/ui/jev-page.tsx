@@ -38,6 +38,7 @@ export function JevPage({ client: _rootClient }: { client?: JevClient }) {
   const [status, setStatus] = React.useState<GetJevStatusResponse | null>(null)
   const [channels, setChannels] = React.useState<JevChannelOption[]>([])
   const [error, setError] = React.useState<string | null>(null)
+  const [reload, setReload] = React.useState(0)
 
   const refreshStatus = React.useCallback(() => {
     client
@@ -62,7 +63,7 @@ export function JevPage({ client: _rootClient }: { client?: JevClient }) {
       disposed = true
       clearInterval(timer)
     }
-  }, [client, refreshStatus])
+  }, [client, refreshStatus, reload])
 
   const save = (patch: Partial<JevSettings>) => {
     if (!state) return
@@ -81,7 +82,13 @@ export function JevPage({ client: _rootClient }: { client?: JevClient }) {
       })
   }
 
-  if (error) return <p className="px-1 text-body text-destructive">{error}</p>
+  if (error) return (
+    <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-3" role="alert">
+      <p className="text-body font-medium">{_t("load.failure")}</p>
+      <p className="text-label text-muted-foreground">{_t("load.hint")}</p>
+      <Button size="xs" variant="outline" onClick={() => { setError(null); setReload((n) => n + 1) }}>{_t("load.retry")}</Button>
+    </div>
+  )
   if (!state) {
     return (
       <div className="flex items-center gap-2 px-1 text-body text-muted-foreground">

@@ -2,6 +2,12 @@ export const NS = "auto-approval"
 
 export const MESSAGES = {
   zh: {
+    "record.usingTrail": "正在显示随本次调用返回的记录。",
+    "record.check": "请检查审批插件和执行命令的电脑，再重新打开轨迹。不能据此判断是否已放行。",
+    "record.incomplete": "有一项审查未取得结论。请核对下方的实际裁决和理由，再检查审批模型、判据渠道及超时设置。",
+    "load.failure": "审批设置读取失败",
+    "load.hint": "请检查当前电脑的连接和审批插件状态，重试前会保留现有配置。",
+    "load.retry": "重新读取",
     "page.title": "智能体安全",
     "page.description": "裁决路径、审批模型、护栏时长与硬拒绝",
     "state.loading": "读取中…",
@@ -164,6 +170,12 @@ export const MESSAGES = {
     "save.failed": "保存失败：{error}",
   },
   en: {
+    "record.usingTrail": "Showing the record returned with this call.",
+    "record.check": "Check the approval plugin and the computer running the command, then reopen the trace. Approval is unconfirmed.",
+    "record.incomplete": "A review did not reach a conclusion. Check the decision and reason below, then the approval model, decision channel and timeouts.",
+    "load.failure": "Could not load approval settings",
+    "load.hint": "Check this machine’s connection and the approval plugin. Existing settings are preserved.",
+    "load.retry": "Reload",
     "page.title": "Agent safety",
     "page.description": "Decision paths, approval model, guardrail timing and hard refusals",
     "state.loading": "Loading…",

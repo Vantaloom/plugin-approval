@@ -56,6 +56,7 @@ export function SafetyPage({
   const jevReady = React.useCallback(() => client.jevReady(), [client])
   const [state, setState] = React.useState<SafetySettingsState | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [reload, setReload] = React.useState(0)
   const [jevOk, setJevOk] = React.useState(false)
   const [factorsOpen, setFactorsOpen] = React.useState(false)
   const [promptOpen, setPromptOpen] = React.useState(false)
@@ -73,7 +74,7 @@ export function SafetyPage({
     return () => {
       disposed = true
     }
-  }, [client])
+  }, [client, reload])
   React.useEffect(() => {
     let disposed = false
     if (!jevPlugin) {
@@ -102,7 +103,13 @@ export function SafetyPage({
       })
   }
 
-  if (error) return <p className="px-1 text-body text-destructive">{error}</p>
+  if (error) return (
+    <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-3" role="alert">
+      <p className="text-body font-medium">{_t("load.failure")}</p>
+      <p className="text-label text-muted-foreground">{_t("load.hint")}</p>
+      <Button size="xs" variant="outline" onClick={() => { setError(null); setReload((n) => n + 1) }}>{_t("load.retry")}</Button>
+    </div>
+  )
   if (!state) {
     return (
       <div className="flex items-center gap-2 px-1 text-body text-muted-foreground">

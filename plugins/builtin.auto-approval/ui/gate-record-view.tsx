@@ -70,7 +70,9 @@ export function GateRecordView({ client, event, conversationId }: TraceDetailPro
   const record = stored.record ?? carried.record
   const error = stored.error || carried.error
   if (!record && !error) return null
-  const failure = error ? <p className="mb-1 text-caption text-destructive [overflow-wrap:anywhere]">{_t("record.readFailed", { error })}</p> : null
+  const failure = error ? <div role="alert" className="mb-2 rounded-lg border border-warning/35 bg-warning/5 p-2 text-label">
+    {_t("record.readFailed", { error: _t(record ? "record.usingTrail" : "record.check") })}
+  </div> : null
   if (!record) {
     return (
       <section className="mt-1.5 rounded-md border border-border bg-background px-3 py-2">
@@ -92,6 +94,8 @@ export function GateRecordView({ client, event, conversationId }: TraceDetailPro
     <section className="mt-1.5 rounded-md border border-border bg-background px-3 py-2">
       <h4 className="mb-1.5 text-label font-medium text-foreground">{_t("record.title")}</h4>
       {failure}
+      {(record.reflectionVerdict === "undecided" || ["error", "timeout", "unavailable"].includes(record.jevAbsentReason)) &&
+        <p className="mb-2 rounded-lg border border-warning/35 bg-warning/5 p-2 text-label">{_t("record.incomplete")}</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
         <Row label={_t("record.outcome")}>
           <span className={cn(outcomeTone(record.outcome) === "danger" && "text-destructive")}>
