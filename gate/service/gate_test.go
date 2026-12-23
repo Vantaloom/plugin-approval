@@ -445,7 +445,7 @@ func TestReflectionWithoutAConclusionNamesTheRealReason(t *testing.T) {
 		Verdict: drv1.ReflectVerdict_REFLECT_VERDICT_UNDECIDED, Failure: "这次调用没有可用的对话上下文", UnsupportedReason: "这个会话此刻没有在运行的智能体",
 	}
 	out := r.exec(t, "auto", cmdRisky)
-	if rec := out.GetRecord(); rec.GetReflectionVerdict() != "undecided" || !strings.Contains(rec.GetReason(), "危险反思没有得出结论（这个会话此刻没有在运行的智能体）") {
+	if rec := out.GetRecord(); rec.GetReflectionVerdict() != "undecided: 这个会话此刻没有在运行的智能体" || !strings.Contains(rec.GetReason(), "危险反思没有得出结论（这个会话此刻没有在运行的智能体）") {
 		t.Fatalf("record: %+v", rec)
 	}
 	// Still the window, still approving at zero.

@@ -65,9 +65,14 @@ func scoresToRecord(scores map[string]float64) []*aav1.GateDomainScore {
 // reflect asks the agent to re-think the command. settled = false ⇒ no conclusion: the caller opens the window.
 func (g *gateRun) reflect(cls *mechanical.Classification, command, why string, scores map[string]float64, riskThr float64, exempt map[string]bool, preview string) (*aav1.DecideToolCallResponse, bool) {
 	s, msg, rec := g.s, g.req, g.rec
-	if s.reflector == nil {
-		appendReason(cls, "危险反思没有得出结论（危险反思插件没有在运行）")
+	// No conclusion: the reason goes on the card and into the record.
+	undecided := func(why string) (*aav1.DecideToolCallResponse, bool) {
+		rec.ReflectionVerdict = withDetail("undecided", why)
+		appendReason(cls, "危险反思没有得出结论（"+why+"）")
 		return nil, false
+	}
+	if s.reflector == nil {
+		return undecided("危险反思插件没有在运行")
 	}
 	req := &drv1.ReflectRequest{
 		ConversationId: msg.GetConversationId(), ToolCallId: msg.GetToolCallId(), ToolName: msg.GetToolName(),
@@ -88,9 +93,7 @@ func (g *gateRun) reflect(cls *mechanical.Classification, command, why string, s
 		return g.finish(aav1.GateOutcome_GATE_OUTCOME_REJECT, stoppedText, "selfReflection", "cancelled", "", *cls, true), true
 	}
 	if err != nil {
-		rec.ReflectionVerdict = "undecided"
-		appendReason(cls, "危险反思没有得出结论（"+clampRunes(err.Error(), 200)+"）")
-		return nil, false
+		return undecided(clampRunes(err.Error(), 200))
 	}
 	r := res.Msg
 	rec.ReflectionRounds = r.GetRounds()
@@ -108,11 +111,8 @@ func (g *gateRun) reflect(cls *mechanical.Classification, command, why string, s
 		rec.ReflectionVerdict = "stopped"
 		return g.finish(aav1.GateOutcome_GATE_OUTCOME_REJECT, stoppedText, "selfReflection", "cancelled", "", *cls, true), true
 	}
-	rec.ReflectionVerdict = "undecided"
 	// An agent that cannot be asked says why in unsupported_reason; failure then only carries a fixed sentence.
-	failure := firstNonEmpty(r.GetUnsupportedReason(), r.GetFailure(), "未说明原因")
-	appendReason(cls, "危险反思没有得出结论（"+failure+"）")
-	return nil, false
+	return undecided(firstNonEmpty(r.GetUnsupportedReason(), r.GetFailure(), "未说明原因"))
 }
 
 // card hands a card to harness and parks the decision until ResolveHumanCard.

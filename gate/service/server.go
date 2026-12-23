@@ -37,7 +37,11 @@ func (s *Service) GetGateRecord(_ context.Context, req *connect.Request[aav1.Get
 	if conv == "" || call == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errNoConversation)
 	}
-	return connect.NewResponse(&aav1.GetGateRecordResponse{Record: s.records.get(conv, call)}), nil
+	rec, err := s.records.get(conv, call)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&aav1.GetGateRecordResponse{Record: rec}), nil
 }
 
 func (s *Service) ListGateRecords(_ context.Context, req *connect.Request[aav1.ListGateRecordsRequest]) (*connect.Response[aav1.ListGateRecordsResponse], error) {
@@ -45,7 +49,11 @@ func (s *Service) ListGateRecords(_ context.Context, req *connect.Request[aav1.L
 	if conv == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errNoConversation)
 	}
-	return connect.NewResponse(&aav1.ListGateRecordsResponse{Records: s.records.list(conv, int(req.Msg.GetLimit()))}), nil
+	recs, err := s.records.list(conv, int(req.Msg.GetLimit()))
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&aav1.ListGateRecordsResponse{Records: recs}), nil
 }
 
 // WarmGate: a turn that goes through this gate is starting — warm what the gate will call (the JEV connection) so

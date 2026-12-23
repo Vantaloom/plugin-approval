@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 
 	"google.golang.org/protobuf/encoding/protojson"
@@ -142,23 +144,36 @@ func (rs *recordStore) writer() {
 			close(op.done)
 			continue
 		}
-		rec := op.rec
-		line, err := protojson.Marshal(rec)
-		if err != nil {
-			log.Printf("[auto-approval] encode record: %v", err)
-			continue
-		}
-		f, err := os.OpenFile(rs.path(rec.GetConversationId()), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-		if err != nil {
-			log.Printf("[auto-approval] open record file: %v", err)
-			continue
-		}
-		_, err = f.Write(append(line, '\n'))
-		_ = f.Close()
-		if err != nil {
+		if err := rs.append(op.rec); err != nil {
 			log.Printf("[auto-approval] write record: %v", err)
+			rs.markUnsaved(op.rec, err)
 		}
 	}
+}
+
+func (rs *recordStore) append(rec *aav1.GateRecord) error {
+	line, err := protojson.Marshal(rec)
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(rs.path(rec.GetConversationId()), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(append(line, '\n'))
+	return errors.Join(err, f.Close())
+}
+
+// markUnsaved says on the record itself that it did not reach the disk: it is readable only until the plugin restarts.
+func (rs *recordStore) markUnsaved(rec *aav1.GateRecord, err error) {
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	if rs.recent[rec.GetConversationId()][rec.GetToolCallId()] != rec {
+		return // a later record of the same call took its place
+	}
+	marked := proto.CloneOf(rec)
+	marked.Reason = strings.TrimPrefix(marked.GetReason()+"；这条审批记录没有存下来（"+err.Error()+"）", "；")
+	rs.recent[rec.GetConversationId()][rec.GetToolCallId()] = marked
 }
 
 // close drains the queue (plugin shutdown).
@@ -172,12 +187,18 @@ func (rs *recordStore) close() {
 	<-rs.done
 }
 
-func (rs *recordStore) readAll(conversationID string) []*aav1.GateRecord {
+// readAll reads the conversation's file: the records it could read, and an error when the file or some lines could not
+// be read. No file = no records.
+func (rs *recordStore) readAll(conversationID string) ([]*aav1.GateRecord, error) {
 	raw, err := os.ReadFile(rs.path(conversationID))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("审批记录读不出来：%w", err)
 	}
 	var out []*aav1.GateRecord
+	damaged := 0
 	sc := bufio.NewScanner(bytes.NewReader(raw))
 	sc.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
 	for sc.Scan() {
@@ -186,32 +207,46 @@ func (rs *recordStore) readAll(conversationID string) []*aav1.GateRecord {
 			continue
 		}
 		rec := &aav1.GateRecord{}
-		if protojson.Unmarshal(line, rec) == nil {
-			out = append(out, rec)
+		if protojson.Unmarshal(line, rec) != nil {
+			damaged++
+			continue
 		}
+		out = append(out, rec)
 	}
-	return out
+	if err := sc.Err(); err != nil {
+		return out, fmt.Errorf("审批记录读不出来：%w", err)
+	}
+	if damaged > 0 {
+		return out, fmt.Errorf("审批记录里有 %d 行损坏，读不出来", damaged)
+	}
+	return out, nil
 }
 
-func (rs *recordStore) get(conversationID, toolCallID string) *aav1.GateRecord {
+// get is the call's record; nil without an error = there is none.
+func (rs *recordStore) get(conversationID, toolCallID string) (*aav1.GateRecord, error) {
 	rs.mu.Lock()
 	if rec := rs.recent[conversationID][toolCallID]; rec != nil {
 		rs.mu.Unlock()
-		return proto.CloneOf(rec)
+		return proto.CloneOf(rec), nil
 	}
 	rs.mu.Unlock()
+	all, err := rs.readAll(conversationID)
 	var found *aav1.GateRecord
-	for _, rec := range rs.readAll(conversationID) {
+	for _, rec := range all {
 		if rec.GetToolCallId() == toolCallID {
 			found = rec
 		}
 	}
-	return found
+	if found != nil {
+		return found, nil
+	}
+	return nil, err
 }
 
-// list returns the conversation's records, one per tool call (the latest line), in first-seen order.
-func (rs *recordStore) list(conversationID string, limit int) []*aav1.GateRecord {
-	all := rs.readAll(conversationID)
+// list returns the conversation's records, one per tool call (the latest line), in first-seen order; with an error, the
+// ones that could be read.
+func (rs *recordStore) list(conversationID string, limit int) ([]*aav1.GateRecord, error) {
+	all, err := rs.readAll(conversationID)
 	rs.mu.Lock()
 	for _, rec := range rs.recent[conversationID] {
 		all = append(all, proto.CloneOf(rec))
@@ -231,5 +266,5 @@ func (rs *recordStore) list(conversationID string, limit int) []*aav1.GateRecord
 	if limit > 0 && len(out) > limit {
 		out = out[len(out)-limit:]
 	}
-	return out
+	return out, err
 }

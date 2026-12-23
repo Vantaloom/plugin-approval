@@ -136,6 +136,14 @@ func (g *gateRun) latestTask() string {
 	return g.task
 }
 
+// withDetail is how a record says why somebody had no answer: a code, then what was reported ("error: HTTP 500").
+func withDetail(code, detail string) string {
+	if detail = clampRunes(strings.Join(strings.Fields(detail), " "), 300); detail == "" {
+		return code
+	}
+	return code + ": " + detail
+}
+
 func ms(d time.Duration) uint32 {
 	if d < 0 {
 		return 0
@@ -295,7 +303,7 @@ func (g *gateRun) run(mode string) *aav1.DecideToolCallResponse {
 				return stopped("none")
 			}
 			if err != nil {
-				rec.JevAbsentReason = "unavailable"
+				rec.JevAbsentReason = withDetail("unavailable", err.Error())
 			} else {
 				r := res.Msg
 				riskThr, dangerThr = float64(r.GetRiskPercent())/100, float64(r.GetDangerPercent())/100
@@ -330,7 +338,7 @@ func (g *gateRun) run(mode string) *aav1.DecideToolCallResponse {
 					raise(&cls, r.GetRaisedFactors(), "jev")
 					cls.SemanticSource = "jev"
 				} else {
-					rec.JevAbsentReason = r.GetAbsentReason()
+					rec.JevAbsentReason = withDetail(r.GetAbsentReason(), r.GetFailure())
 				}
 			}
 		}

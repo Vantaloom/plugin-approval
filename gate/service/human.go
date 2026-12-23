@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"time"
@@ -149,7 +150,10 @@ func (s *Service) buildJudgeContext(ctx context.Context, conversationID string, 
 		maxDecisions, maxEntries, perEntry, total = 14, 20, 240, 3200
 	}
 	out := judgeContext{}
-	recs := s.records.list(conversationID, 0)
+	recs, err := s.records.list(conversationID, 0)
+	if err != nil {
+		log.Printf("[auto-approval] earlier decisions for the approval model: %v", err)
+	}
 	var lines []string
 	for i := len(recs) - 1; i >= 0 && len(lines) < maxDecisions; i-- {
 		r := recs[i]
