@@ -147,8 +147,9 @@ const (
 
 // CommandText returns the command a tool call would run (and true), or false for a tool without one. v3's
 // command-bearing harness tools: vantaloom_exec (command), vantaloom_process_input (input typed into a running
-// process — legacy vantaloom_process input), vantaloom_terminal_open (its optional first command) and
-// vantaloom_terminal_write (input typed into a shell).
+// process — legacy vantaloom_process input), vantaloom_terminal_open (its optional first command),
+// vantaloom_terminal_write (input typed into a shell), and the same two for another machine, vantaloom_remote_exec and
+// vantaloom_remote_process_input.
 func CommandText(toolName, arguments string) (string, bool) {
 	var p struct {
 		Command string `json:"command"`
@@ -159,7 +160,7 @@ func CommandText(toolName, arguments string) (string, bool) {
 		return "", false
 	}
 	switch toolName {
-	case "vantaloom_exec", "vantaloom_shell":
+	case "vantaloom_exec", "vantaloom_shell", "vantaloom_remote_exec":
 		c := strings.TrimSpace(p.Command)
 		if c == "" {
 			c = strings.TrimSpace(p.Cmd)
@@ -168,7 +169,7 @@ func CommandText(toolName, arguments string) (string, bool) {
 	case "vantaloom_terminal_open":
 		c := strings.TrimSpace(p.Command)
 		return c, c != ""
-	case "vantaloom_process_input", "vantaloom_terminal_write":
+	case "vantaloom_process_input", "vantaloom_remote_process_input", "vantaloom_terminal_write":
 		c := strings.TrimSpace(p.Input)
 		return c, c != ""
 	}
@@ -176,7 +177,7 @@ func CommandText(toolName, arguments string) (string, bool) {
 }
 
 // commandToolNames are the tools that always carry a command (arguments that do not parse are a parse error).
-var commandToolNames = map[string]bool{"vantaloom_exec": true, "vantaloom_shell": true}
+var commandToolNames = map[string]bool{"vantaloom_exec": true, "vantaloom_shell": true, "vantaloom_remote_exec": true}
 
 // ClassifyToolCall classifies one harness tool call. Command-bearing calls are classified by their command (legacy
 // classifyBareCommand). The rest go by the risk level their tool declares (a declared level is a floor; the host
@@ -189,6 +190,10 @@ func ClassifyToolCall(toolName, arguments, riskLevel string, policy Policy) Clas
 		switch toolName {
 		case "vantaloom_process_input":
 			c.Reason = "托管进程：" + c.Reason
+		case "vantaloom_remote_exec":
+			c.Reason = "远端：" + c.Reason
+		case "vantaloom_remote_process_input":
+			c.Reason = "远端托管进程：" + c.Reason
 		case "vantaloom_terminal_open", "vantaloom_terminal_write":
 			c.Reason = "终端：" + c.Reason
 		}

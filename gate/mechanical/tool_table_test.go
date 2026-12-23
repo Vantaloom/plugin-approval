@@ -19,6 +19,12 @@ func TestV3ToolTable(t *testing.T) {
 		{"vantaloom_process_kill", `{"shell_id":"s1"}`, RiskSystemExec, Risky, ""},
 		{"vantaloom_write_file", `{"path":"a.go"}`, RiskWorkspaceWrite, Normal, ""},
 		{"vantaloom_browser_navigate", `{"url":"https://x"}`, RiskExternalNetwork, Risky, ""},
+		{"vantaloom_remote_exec", `{"machine":"gpu-1","command":"git status"}`, RiskSystemExec, SafeAutoApprove, "git status"},
+		{"vantaloom_remote_exec", `{"machine":"gpu-1","command":"rm -rf /"}`, RiskSystemExec, Dangerous, "rm -rf /"},
+		{"vantaloom_remote_exec", `{"machine":"gpu-1","command":"git push --force"}`, RiskSystemExec, Risky, "git push --force"},
+		{"vantaloom_remote_exec", `not json`, RiskSystemExec, Risky, ""},
+		{"vantaloom_remote_process_input", `{"shell_id":"gpu-1::s1","input":"rm -rf /\n"}`, RiskSystemExec, Dangerous, "rm -rf /"},
+		{"vantaloom_remote_process_kill", `{"shell_id":"gpu-1::s1"}`, RiskSystemExec, Risky, ""},
 		{"some_mcp_tool", `{}`, RiskDestructive, Risky, ""},
 		{"vantaloom_install_mcp_server", `{"name":"x"}`, RiskSystemExec, Risky, ""},
 	}
@@ -34,6 +40,10 @@ func TestV3ToolTable(t *testing.T) {
 	}
 	if got := ClassifyToolCall("vantaloom_exec", `{"command":"rm -rf /"}`, RiskSystemExec, Policy{DisableMechanicalHardRefuse: true}); got.Safety != Risky {
 		t.Fatalf("hard refuse off: %+v", got)
+	}
+	// A remote command whose arguments do not parse is a parse error, never an incidental operation auto mode runs.
+	if got := ClassifyToolCall("vantaloom_remote_exec", `not json`, RiskSystemExec, Policy{}); got.FactorDriven || got.RiskFactors[0] != "parse_error" {
+		t.Fatalf("remote parse error: %+v", got)
 	}
 	// A declared network / system operation is incidental (auto mode runs it; approval mode asks), and its factor can
 	// be switched off like on a command.
