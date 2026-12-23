@@ -109,10 +109,8 @@ func (g *gateRun) reflect(cls *mechanical.Classification, command, why string, s
 		return g.finish(aav1.GateOutcome_GATE_OUTCOME_REJECT, stoppedText, "selfReflection", "cancelled", "", *cls, true), true
 	}
 	rec.ReflectionVerdict = "undecided"
-	failure := strings.TrimSpace(r.GetFailure())
-	if failure == "" {
-		failure = "未说明原因"
-	}
+	// An agent that cannot be asked says why in unsupported_reason; failure then only carries a fixed sentence.
+	failure := firstNonEmpty(r.GetUnsupportedReason(), r.GetFailure(), "未说明原因")
 	appendReason(cls, "危险反思没有得出结论（"+failure+"）")
 	return nil, false
 }

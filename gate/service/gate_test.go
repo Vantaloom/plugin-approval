@@ -437,3 +437,19 @@ func TestCriticalDeletePreviewReflects(t *testing.T) {
 		t.Fatalf("critical preview: %+v / %+v", out.GetRecord(), ask)
 	}
 }
+
+// An agent that cannot be asked says why; the fixed sentence beside it must not hide that reason.
+func TestReflectionWithoutAConclusionNamesTheRealReason(t *testing.T) {
+	r := newRig(t, Settings{}, jevScores(true, "semantic_dangerous_operation"))
+	r.refl.reply = &drv1.ReflectResponse{
+		Verdict: drv1.ReflectVerdict_REFLECT_VERDICT_UNDECIDED, Failure: "这次调用没有可用的对话上下文", UnsupportedReason: "这个会话此刻没有在运行的智能体",
+	}
+	out := r.exec(t, "auto", cmdRisky)
+	if rec := out.GetRecord(); rec.GetReflectionVerdict() != "undecided" || !strings.Contains(rec.GetReason(), "危险反思没有得出结论（这个会话此刻没有在运行的智能体）") {
+		t.Fatalf("record: %+v", rec)
+	}
+	// Still the window, still approving at zero.
+	if out.GetHumanCard().GetTimeoutAction() != "approve" || out.GetHumanCard().GetWaitSeconds() != 30 {
+		t.Fatalf("card: %+v", out.GetHumanCard())
+	}
+}
