@@ -33,9 +33,9 @@ export function apply(ctx: Context): void {
     id: "auto-approval",
     group: "extensions",
     order: 56,
-    label: t(NS, "page.title"),
+    label: () => t(NS, "page.title"),
     icon: ShieldCheckIcon,
-    description: t(NS, "page.description"),
+    description: () => t(NS, "page.description"),
     mode: "scroll",
     render: () => <SafetyPage client={client} jevReady={jevReady} />,
   }

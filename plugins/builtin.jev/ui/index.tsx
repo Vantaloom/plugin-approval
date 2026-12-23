@@ -28,9 +28,9 @@ export function apply(ctx: Context): void {
     id: "jev",
     group: "extensions",
     order: 57,
-    label: t(NS, "page.title"),
+    label: () => t(NS, "page.title"),
     icon: RadarIcon,
-    description: t(NS, "page.description"),
+    description: () => t(NS, "page.description"),
     mode: "scroll",
     render: () => <JevPage client={client} />,
   }
