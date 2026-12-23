@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { factorsOn, formatMs, hardRefuseOn, outcomeTone, pathLane, timeParts, type SafetyView } from "./safety-model.ts"
+import { factorsOn, formatMs, hardRefuseOn, mayHaveRecord, outcomeTone, pathLane, splitReason, timeParts, type SafetyView } from "./safety-model.ts"
 
 const base: SafetyView = {
   approvalModel: "",
@@ -59,4 +59,16 @@ test("审批记录：耗时与语气", () => {
   assert.equal(formatMs(3900), "3.9 s")
   assert.equal(outcomeTone("executed"), "ok")
   assert.equal(outcomeTone("refused"), "danger")
+})
+
+test("审批记录：没答上来的原因拆成代码和原文", () => {
+  assert.deepEqual(splitReason("timeout"), { code: "timeout", detail: "" })
+  assert.deepEqual(splitReason("error: HTTP 500: upstream"), { code: "error", detail: "HTTP 500: upstream" })
+})
+
+test("审批记录：没经过自动审批的不去取", () => {
+  assert.equal(mayHaveRecord(undefined), true)
+  assert.equal(mayHaveRecord({ source: "gate" }), true)
+  assert.equal(mayHaveRecord({ source: "unrestricted" }), false)
+  assert.equal(mayHaveRecord({ source: "user" }), false)
 })

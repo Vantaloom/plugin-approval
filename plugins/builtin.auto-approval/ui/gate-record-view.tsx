@@ -1,35 +1,55 @@
 // 轨迹侧栏工具详情最下面的「审批记录」（插槽 companion.trace.detailFooter，L75）：这条调用经过自动审批时的那一行记录——
-// 通过与否、走的哪条路、谁裁决、各段毫秒、是否重试、有没有回退成 LLM 审批、各域分数、理由。没经过的调用不显示。
+// 通过与否、走的哪条路、谁裁决、各段毫秒、是否重试、有没有回退成 LLM 审批、各域分数、理由。没经过的调用不显示，
+// 记录读不出来时写明报错。
 
 import * as React from "react"
-import type { GateRecord } from "@vantaloom/contracts"
+import { fromJson, type JsonValue } from "@bufbuild/protobuf"
+import { type GateRecord, GateRecordSchema } from "@vantaloom/contracts"
 
 import { cn } from "@vantaloom/ui/lib/utils"
 import type { TraceDetailProps } from "@vantaloom/plugin-sdk/plugins/companion-trace/extension-points"
+import { errorDetail } from "@vantaloom/plugin-sdk/shared/error-detail"
 import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import type { AutoApprovalClient } from "./client"
 import { NS } from "./i18n"
-import { formatMs, outcomeTone, timeParts } from "./safety-model"
+import { type CarriedTrail, formatMs, mayHaveRecord, outcomeTone, splitReason, timeParts } from "./safety-model"
 
-function useGateRecord(client: AutoApprovalClient, conversationId: string, toolCallId: string, status: string | undefined) {
-  const [record, setRecord] = React.useState<GateRecord | null>(null)
+interface RecordState {
+  record: GateRecord | null
+  error: string
+}
+
+const NO_RECORD: RecordState = { record: null, error: "" }
+
+function useGateRecord(client: AutoApprovalClient, conversationId: string, toolCallId: string, status: string | undefined): RecordState {
+  const [state, setState] = React.useState<RecordState>(NO_RECORD)
   React.useEffect(() => {
     let disposed = false
     if (!toolCallId) {
-      setRecord(null)
+      setState(NO_RECORD)
       return
     }
     // 记录在裁决落定时写；调用还在跑时可能还没有，状态一变再取一次。
     client
       .record(conversationId, toolCallId)
-      .then((r) => !disposed && setRecord(r))
-      .catch(() => !disposed && setRecord(null))
+      .then((record) => !disposed && setState({ record, error: "" }))
+      .catch((err: unknown) => !disposed && setState({ record: null, error: errorDetail(err) }))
     return () => {
       disposed = true
     }
   }, [client, conversationId, toolCallId, status])
-  return record
+  return state
+}
+
+/** 随调用带回来的那份记录：智能体的挂载不带调用 id、存下来的读不出来时，用它。 */
+function carriedRecord(trail: CarriedTrail | undefined): RecordState {
+  if (!trail?.record) return NO_RECORD
+  try {
+    return { record: fromJson(GateRecordSchema, trail.record as JsonValue, { ignoreUnknownFields: true }), error: "" }
+  } catch (err) {
+    return { record: null, error: errorDetail(err) }
+  }
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -43,9 +63,22 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function GateRecordView({ client, event, conversationId }: TraceDetailProps & { client: AutoApprovalClient }) {
   const _t = useT(NS)
-  const toolCallId = event.diagnostics?.toolCallId ?? ""
-  const record = useGateRecord(client, conversationId, toolCallId, event.status)
-  if (!record) return null
+  const trail = (event as { approvalTrail?: CarriedTrail }).approvalTrail
+  const toolCallId = mayHaveRecord(trail) ? (event.diagnostics?.toolCallId ?? "") : ""
+  const stored = useGateRecord(client, conversationId, toolCallId, event.status)
+  const carried = React.useMemo(() => carriedRecord(trail), [trail])
+  const record = stored.record ?? carried.record
+  const error = stored.error || carried.error
+  if (!record && !error) return null
+  const failure = error ? <p className="mb-1 text-caption text-destructive [overflow-wrap:anywhere]">{_t("record.readFailed", { error })}</p> : null
+  if (!record) {
+    return (
+      <section className="mt-1.5 rounded-md border border-border bg-background px-3 py-2">
+        <h4 className="mb-1.5 text-label font-medium text-foreground">{_t("record.title")}</h4>
+        {failure}
+      </section>
+    )
+  }
 
   const raised = new Set(record.riskFactors.filter((f) => f.startsWith("semantic_")).map((f) => f.slice("semantic_".length)))
   const parts = timeParts(record)
@@ -54,10 +87,15 @@ export function GateRecordView({ client, event, conversationId }: TraceDetailPro
     const text = _t(key)
     return text === key ? value : text
   }
+  const withDetail = (prefix: string, value: string) => {
+    const { code, detail } = splitReason(value)
+    return detail ? _t("reason.withDetail", { reason: known(prefix, code), detail }) : known(prefix, code)
+  }
 
   return (
     <section className="mt-1.5 rounded-md border border-border bg-background px-3 py-2">
       <h4 className="mb-1.5 text-label font-medium text-foreground">{_t("record.title")}</h4>
+      {failure}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
         <Row label={_t("record.outcome")}>
           <span className={cn(outcomeTone(record.outcome) === "danger" && "text-destructive")}>
@@ -77,10 +115,10 @@ export function GateRecordView({ client, event, conversationId }: TraceDetailPro
         <Row label={_t("record.fallback")}>{record.fellBackToLlm ? _t("fallback.yes") : _t("fallback.no")}</Row>
         {record.reflectionVerdict ? (
           <Row label={_t("record.reflection")}>
-            {_t("reflection.rounds", { verdict: known("reflection", record.reflectionVerdict), rounds: record.reflectionRounds })}
+            {_t("reflection.rounds", { verdict: withDetail("reflection", record.reflectionVerdict), rounds: record.reflectionRounds })}
           </Row>
         ) : null}
-        {record.jevAbsentReason ? <Row label={_t("record.jevAbsent")}>{known("jevAbsent", record.jevAbsentReason)}</Row> : null}
+        {record.jevAbsentReason ? <Row label={_t("record.jevAbsent")}>{withDetail("jevAbsent", record.jevAbsentReason)}</Row> : null}
         {record.decisionNote ? <Row label={_t("record.reason")}>{record.decisionNote}</Row> : null}
         {record.reason ? <Row label={_t("record.classification")}>{record.reason}</Row> : null}
       </dl>

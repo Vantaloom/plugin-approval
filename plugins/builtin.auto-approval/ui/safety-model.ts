@@ -71,6 +71,23 @@ export interface RecordView {
   jevAbsentReason: string
 }
 
+/** 「代码: 原文」：JEV 没答上来、反思没有结论时，代码有译文，原文照写。 */
+export function splitReason(value: string): { code: string; detail: string } {
+  const at = value.indexOf(": ")
+  return at < 0 ? { code: value, detail: "" } : { code: value.slice(0, at), detail: value.slice(at + 2) }
+}
+
+/** 随调用一起带回来的审批经过（事件上的 approvalTrail）。 */
+export interface CarriedTrail {
+  source?: string
+  record?: unknown
+}
+
+/** 这条调用要不要去取审批记录：写明了不归自动审批管的（危险模式、白名单、用户点的卡…）没有记录可取。 */
+export function mayHaveRecord(trail: CarriedTrail | undefined): boolean {
+  return !trail?.source || trail.source === "gate"
+}
+
 /** 各段耗时（总耗时之外，0 的不列），i18n 键 + 毫秒。 */
 export function timeParts(r: RecordView): Array<{ key: string; ms: number }> {
   const parts: Array<{ key: string; ms: number }> = []
