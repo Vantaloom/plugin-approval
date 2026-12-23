@@ -2,7 +2,7 @@
   "id": "official.approval",
   "kind": "suite",
   "name": "命令审批",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "api": "1.1",
   "publisher": "Vantaloom",
   "official": true,
