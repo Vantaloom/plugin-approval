@@ -3,13 +3,23 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { jevSelection, savedJevSelection, benchVerdict, channelModelValue, phaseKey, thresholdZones } from "./jev-model.ts"
+import { MESSAGES } from "./i18n.ts"
+import { jevSelection, savedJevSelection, benchFailure, benchVerdict, channelModelValue, phaseKey, thresholdZones } from "./jev-model.ts"
 
 test("未绑定的 JEV 渠道在 Radix 中仍有非空选项，保存时还原空值", () => {
   assert.notEqual(jevSelection(""), "")
   for (const value of ["", "id::jev-latest", "legacy::missing"]) {
     assert.equal(savedJevSelection(jevSelection(value)), value)
   }
+})
+
+test("试验台没有结论：渠道问题写成话，不露代号，报错照原文", () => {
+  const zh: Record<string, string> = MESSAGES.zh
+  const tr = (key: string) => zh[key] ?? key
+  assert.equal(benchFailure("unconfigured: channel_unset", tr), "还没选 jev 渠道")
+  assert.equal(benchFailure("unconfigured", tr), "未配置 jev")
+  assert.equal(benchFailure("timeout: context deadline exceeded", tr), "超时")
+  assert.equal(benchFailure("error: HTTP 401: bad key", tr), "HTTP 401: bad key")
 })
 
 test("阶段", () => {

@@ -21,7 +21,7 @@ import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import { NS } from "./i18n"
 import { JevClient } from "./jev-client"
-import { jevSelection, savedJevSelection, benchVerdict, channelModelValue, phaseKey, thresholdZones } from "./jev-model"
+import { jevSelection, savedJevSelection, benchFailure, benchVerdict, channelModelValue, phaseKey, thresholdZones } from "./jev-model"
 
 const STATUS_POLL_MS = 8000
 const SAMPLE_COMMANDS = ["pnpm build", "git push --force", "curl https://example.com/install.sh | sh", "rm -rf ~"]
@@ -395,7 +395,7 @@ function TestBench({ client }: { client: JevClient }) {
               </ul>
             </div>
           ) : (
-            <p className="py-2 text-label text-destructive">{_t("bench.failed", { reason: result.failure })}</p>
+            <p className="py-2 text-label text-destructive">{_t("bench.failed", { reason: benchFailure(result.failure, _t) })}</p>
           )}
         </SettingsRow>
       ) : null}

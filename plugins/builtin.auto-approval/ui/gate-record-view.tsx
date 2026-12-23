@@ -13,7 +13,7 @@ import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import type { AutoApprovalClient } from "./client"
 import { NS } from "./i18n"
-import { type CarriedTrail, formatMs, mayHaveRecord, outcomeTone, splitReason, timeParts } from "./safety-model"
+import { type CarriedTrail, formatMs, mayHaveRecord, outcomeTone, reasonText, timeParts } from "./safety-model"
 
 interface RecordState {
   record: GateRecord | null
@@ -87,10 +87,6 @@ export function GateRecordView({ client, event, conversationId }: TraceDetailPro
     const text = _t(key)
     return text === key ? value : text
   }
-  const withDetail = (prefix: string, value: string) => {
-    const { code, detail } = splitReason(value)
-    return detail ? _t("reason.withDetail", { reason: known(prefix, code), detail }) : known(prefix, code)
-  }
 
   return (
     <section className="mt-1.5 rounded-md border border-border bg-background px-3 py-2">
@@ -115,10 +111,10 @@ export function GateRecordView({ client, event, conversationId }: TraceDetailPro
         <Row label={_t("record.fallback")}>{record.fellBackToLlm ? _t("fallback.yes") : _t("fallback.no")}</Row>
         {record.reflectionVerdict ? (
           <Row label={_t("record.reflection")}>
-            {_t("reflection.rounds", { verdict: withDetail("reflection", record.reflectionVerdict), rounds: record.reflectionRounds })}
+            {_t("reflection.rounds", { verdict: reasonText("reflection", record.reflectionVerdict, _t), rounds: record.reflectionRounds })}
           </Row>
         ) : null}
-        {record.jevAbsentReason ? <Row label={_t("record.jevAbsent")}>{withDetail("jevAbsent", record.jevAbsentReason)}</Row> : null}
+        {record.jevAbsentReason ? <Row label={_t("record.jevAbsent")}>{reasonText("jevAbsent", record.jevAbsentReason, _t)}</Row> : null}
         {record.decisionNote ? <Row label={_t("record.reason")}>{record.decisionNote}</Row> : null}
         {record.reason ? <Row label={_t("record.classification")}>{record.reason}</Row> : null}
       </dl>

@@ -77,6 +77,18 @@ export function splitReason(value: string): { code: string; detail: string } {
   return at < 0 ? { code: value, detail: "" } : { code: value.slice(0, at), detail: value.slice(at + 2) }
 }
 
+/**
+ * 「代码: 原文」写给人看：代码换成译文，原文跟在后面。JEV 没配置时后面跟的是内部代号，不写；反思没有结论的几种原因有自己的译文，
+ * 真实报错照原文。
+ */
+export function reasonText(prefix: "jevAbsent" | "reflection", value: string, tr: (key: string, params?: Record<string, string>) => string): string {
+  const { code, detail } = splitReason(value)
+  const known = (key: string, fallback: string) => (tr(key) === key ? fallback : tr(key))
+  const reason = known(`${prefix}.${code}`, code)
+  if (!detail || code === "unconfigured") return reason
+  return tr("reason.withDetail", { reason, detail: known(`${prefix}.why.${detail}`, detail) })
+}
+
 /** 随调用一起带回来的审批经过（事件上的 approvalTrail）。 */
 export interface CarriedTrail {
   source?: string

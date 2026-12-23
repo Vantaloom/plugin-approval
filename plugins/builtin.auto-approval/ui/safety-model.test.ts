@@ -3,7 +3,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { factorsOn, formatMs, hardRefuseOn, mayHaveRecord, outcomeTone, pathLane, splitReason, timeParts, type SafetyView } from "./safety-model.ts"
+import { MESSAGES } from "./i18n.ts"
+import { factorsOn, formatMs, hardRefuseOn, mayHaveRecord, outcomeTone, pathLane, reasonText, splitReason, timeParts, type SafetyView } from "./safety-model.ts"
 
 const base: SafetyView = {
   approvalModel: "",
@@ -64,6 +65,25 @@ test("审批记录：耗时与语气", () => {
 test("审批记录：没答上来的原因拆成代码和原文", () => {
   assert.deepEqual(splitReason("timeout"), { code: "timeout", detail: "" })
   assert.deepEqual(splitReason("error: HTTP 500: upstream"), { code: "error", detail: "HTTP 500: upstream" })
+})
+
+test("审批记录：没答上来的原因写给人看，不露内部代号，真实报错照原文", () => {
+  for (const [messages, want] of [
+    [MESSAGES.zh, ["未配置", "出错：HTTP 500: upstream", "没得出结论：它去调用了工具，没有回答", "没得出结论：反思超时（90 秒）"]],
+    [MESSAGES.en, ["Not set up", "Error: HTTP 500: upstream", "No conclusion: it called a tool instead of answering", "No conclusion: 反思超时（90 秒）"]],
+  ] as const) {
+    const dict: Record<string, string> = messages
+    const tr = (key: string, params: Record<string, string> = {}) => (dict[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? "")
+    assert.deepEqual(
+      [
+        reasonText("jevAbsent", "unconfigured: channel_unset", tr),
+        reasonText("jevAbsent", "error: HTTP 500: upstream", tr),
+        reasonText("reflection", "undecided: called_tool", tr),
+        reasonText("reflection", "undecided: 反思超时（90 秒）", tr),
+      ],
+      want
+    )
+  }
 })
 
 test("审批记录：没经过自动审批的不去取", () => {

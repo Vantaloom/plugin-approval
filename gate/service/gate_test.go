@@ -229,7 +229,7 @@ func TestAutoModeUndecidedReflectionOpensTheWindow(t *testing.T) {
 	out := r.exec(t, "auto", cmdRisky)
 	card := out.GetHumanCard()
 	if out.GetOutcome() != aav1.GateOutcome_GATE_OUTCOME_NEEDS_HUMAN || card.GetWaitSeconds() != 30 || card.GetTimeoutAction() != "approve" ||
-		!strings.HasPrefix(card.GetReason(), "安全护栏：") || !strings.Contains(card.GetReason(), "危险反思没有得出结论（反思没有给出有效的裁决（回复是空的））") ||
+		!strings.HasPrefix(card.GetReason(), "安全护栏：") || !strings.Contains(card.GetReason(), "危险反思没有结论：它没有回答") ||
 		!strings.HasSuffix(card.GetReason(), "30 秒内可拒绝，超时将自动放行。") {
 		t.Fatalf("window: %+v", out)
 	}
@@ -445,7 +445,7 @@ func TestReflectionWithoutAConclusionNamesTheRealReason(t *testing.T) {
 		Verdict: drv1.ReflectVerdict_REFLECT_VERDICT_UNDECIDED, Failure: "这次调用没有可用的对话上下文", UnsupportedReason: "这个会话此刻没有在运行的智能体",
 	}
 	out := r.exec(t, "auto", cmdRisky)
-	if rec := out.GetRecord(); rec.GetReflectionVerdict() != "undecided: 这个会话此刻没有在运行的智能体" || !strings.Contains(rec.GetReason(), "危险反思没有得出结论（这个会话此刻没有在运行的智能体）") {
+	if rec := out.GetRecord(); rec.GetReflectionVerdict() != "undecided: 这个会话此刻没有在运行的智能体" || !strings.Contains(rec.GetReason(), "危险反思没有结论：这个会话此刻没有在运行的智能体") {
 		t.Fatalf("record: %+v", rec)
 	}
 	// Still the window, still approving at zero.

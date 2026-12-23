@@ -72,7 +72,7 @@ func TestExternalHighConfidenceFallsBackToTheWindow(t *testing.T) {
 		t.Fatalf("the reflection is asked with the agent's call: %+v", r.refl.asked)
 	}
 	res := r.resolve(t, out.GetHumanCard().GetToken(), func(q *aav1.ResolveHumanCardRequest) { q.Note = "不许强推" })
-	if res.GetOutcome() != aav1.GateOutcome_GATE_OUTCOME_REJECT || res.GetResultText() != "[REJECTED] 不许强推" || res.GetRecord().GetReflectionVerdict() != "undecided: 反思调用失败：反思超时（90 秒）" {
+	if res.GetOutcome() != aav1.GateOutcome_GATE_OUTCOME_REJECT || res.GetResultText() != "[REJECTED] 不许强推" || res.GetRecord().GetReflectionVerdict() != "undecided: 反思超时（90 秒）" {
 		t.Fatalf("user rejects in the window: %+v", res)
 	}
 }

@@ -67,6 +67,9 @@ export const MESSAGES = {
     "verdict.high": "高置信",
     "bench.latency": "{ms} ms",
     "bench.failed": "没给出结论：{reason}",
+    "bench.timeout": "超时",
+    "bench.cancelled": "运行停止",
+    "bench.noReason": "没有说明原因",
   },
   en: {
     "rollback.title": "Smart rollback", "rollback.enabled": "Score uncertain changes",
@@ -134,5 +137,8 @@ export const MESSAGES = {
     "verdict.high": "High confidence",
     "bench.latency": "{ms} ms",
     "bench.failed": "No answer: {reason}",
+    "bench.timeout": "timed out",
+    "bench.cancelled": "run stopped",
+    "bench.noReason": "no reason given",
   },
 } as const

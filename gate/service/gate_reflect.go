@@ -67,8 +67,9 @@ func (g *gateRun) reflect(cls *mechanical.Classification, command, why string, s
 	s, msg, rec := g.s, g.req, g.rec
 	// No conclusion: the reason goes on the card and into the record.
 	undecided := func(why string) (*aav1.DecideToolCallResponse, bool) {
-		rec.ReflectionVerdict = withDetail("undecided", why)
-		appendReason(cls, "危险反思没有得出结论（"+why+"）")
+		record, card := reflectionWhy(why)
+		rec.ReflectionVerdict = withDetail("undecided", record)
+		appendReason(cls, "危险反思没有结论："+card)
 		return nil, false
 	}
 	if s.reflector == nil {

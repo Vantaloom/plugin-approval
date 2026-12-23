@@ -22,6 +22,17 @@ export function benchVerdict(raised: readonly string[], high: boolean): "normal"
   return raised.length > 0 ? "raised" : "normal"
 }
 
+/** 试验台没有结论的原因：「代码: 原文」。没配置时原文是渠道的问题代号，换成状态条上的说法；真实报错照原文。 */
+export function benchFailure(failure: string, tr: (key: string) => string): string {
+  const at = failure.indexOf(": ")
+  const code = at < 0 ? failure : failure.slice(0, at)
+  const detail = at < 0 ? "" : failure.slice(at + 2)
+  if (code === "unconfigured") return detail ? tr(`reason.${detail}`) : tr("phase.unconfigured")
+  if (code === "timeout") return tr("bench.timeout")
+  if (code === "cancelled") return tr("bench.cancelled")
+  return detail || tr("bench.noReason")
+}
+
 /** 刻度条：0–升级阈值照常执行、升级阈值–高置信进审查门、高置信以上交代理复核（百分比宽度）。 */
 export function thresholdZones(risk: number, danger: number): Array<{ key: string; from: number; to: number }> {
   const r = Math.max(0, Math.min(100, risk))
