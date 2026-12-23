@@ -9,6 +9,7 @@ import { useWorkbench } from "@vantaloom/workbench-kernel"
 
 import { Button } from "@vantaloom/ui/components/button"
 import { Input } from "@vantaloom/ui/components/input"
+import { NumberInput } from "@vantaloom/ui/components/number-input"
 import { OptionSelect } from "@vantaloom/ui/components/option-select"
 import { SettingsCard, SettingsRow, SettingsRowLabel } from "@vantaloom/ui/components/settings-card"
 import { toast } from "@vantaloom/ui/components/sonner"
@@ -116,20 +117,19 @@ export function JevPage({ client: _rootClient }: { client?: JevClient }) {
   const number = (label: string, field: "riskPercent" | "dangerPercent" | "timeoutMs" | "rollbackBatch" | "rollbackRounds" | "rollbackIdleSec" | "rollbackConfidencePercent" | "rollbackIntervalMs", min: number, max: number, unit: string) => {
     const value = s[field] || d[field]
     return (
-      <NumberRow
-        label={label}
-        value={value}
-        unit={unit}
-        onCommit={(text) => {
-          const v = Number(text)
-          if (!Number.isInteger(v) || v < min || v > max) {
-            toast.error(_t("error.range", { field: label, min, max }))
-            return false
-          }
-          if (v !== value) save({ [field]: v })
-          return true
-        }}
-      />
+      <SettingsRow>
+        <SettingsRowLabel>{label}</SettingsRowLabel>
+        <NumberInput
+          aria-label={label}
+          value={value}
+          min={min}
+          max={max}
+          unit={unit}
+          onCommit={(v) => save({ [field]: v })}
+          onInvalid={() => toast.error(_t("error.range", { field: label, min, max }))}
+          className="w-28"
+        />
+      </SettingsRow>
     )
   }
 
@@ -400,31 +400,5 @@ function TestBench({ client }: { client: JevClient }) {
         </SettingsRow>
       ) : null}
     </SettingsCard>
-  )
-}
-
-function NumberRow({ label, value, unit, onCommit }: { label: string; value: number; unit: string; onCommit: (raw: string) => boolean }) {
-  const [draft, setDraft] = React.useState(String(value))
-  React.useEffect(() => setDraft(String(value)), [value])
-  const commit = () => {
-    if (draft.trim() === String(value)) return
-    if (!onCommit(draft)) setDraft(String(value))
-  }
-  return (
-    <SettingsRow>
-      <SettingsRowLabel>{label}</SettingsRowLabel>
-      <div className="flex shrink-0 items-center gap-2">
-        <Input
-          type="number"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => e.key === "Enter" && commit()}
-          aria-label={label}
-          className="h-8 w-24 text-right tabular-nums"
-        />
-        <span className="min-w-8 text-label text-muted-foreground">{unit}</span>
-      </div>
-    </SettingsRow>
   )
 }
