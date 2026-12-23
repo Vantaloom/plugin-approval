@@ -3,6 +3,13 @@
   "name": "语义护栏",
   "summary": "用 JEV 模型给命令打风险分",
   "description": "从模型网关里选一条 JEV 渠道，给命令打风险分，供自动审批使用。",
+  "translations": {
+    "en": {
+      "name": "Semantic guardrail",
+      "summary": "Scores the risk of commands with a JEV model",
+      "description": "Uses a JEV channel of the model gateway to score the risk of commands for auto approval."
+    }
+  },
   "hasSettings": true,
   "locked": false,
   "defaultEnabled": true,

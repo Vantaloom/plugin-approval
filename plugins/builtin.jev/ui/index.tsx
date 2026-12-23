@@ -21,7 +21,7 @@ const PLUGIN_ID = "builtin.jev"
 export const inject = ["ui", "backend"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, PLUGIN_ID))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   const client = new JevClient(ctx)
   const pageSpec: SettingsPageEntry = {
     // 自动审批页「语义护栏 · 打开」翻到这一页（扩展弹窗里的页 id）。

@@ -26,7 +26,7 @@ const PLUGIN_ID = "builtin.auto-approval"
 export const inject = ["ui", "backend", "conversations"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, PLUGIN_ID))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   const client = new AutoApprovalClient(ctx)
   const jevReady = () => client.jevReady()
   const pageSpec: SettingsPageEntry = {

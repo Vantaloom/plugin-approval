@@ -3,6 +3,13 @@
   "name": "自动审批",
   "summary": "智能体的命令先判断风险，再放行、询问或拦下",
   "description": "审批模式先筛一遍再问你，自动模式按风险直接放行或拦下。每次判断都有记录。",
+  "translations": {
+    "en": {
+      "name": "Auto approval",
+      "summary": "Judges the risk of an agent's command, then allows it, asks you or stops it",
+      "description": "Approval mode filters commands before asking you. Auto mode allows or stops them by risk. Every decision is recorded."
+    }
+  },
   "hasSettings": true,
   "locked": false,
   "defaultEnabled": true,

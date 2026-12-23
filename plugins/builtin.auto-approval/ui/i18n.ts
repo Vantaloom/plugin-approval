@@ -2,8 +2,6 @@ export const NS = "auto-approval"
 
 export const MESSAGES = {
   zh: {
-    "plugin.name": "自动审批",
-    "plugin.summary": "智能体的命令先判断风险，再放行、询问或拦下",
     "page.title": "智能体安全",
     "page.description": "裁决路径、审批模型、护栏时长与硬拒绝",
     "state.loading": "读取中…",
@@ -159,8 +157,6 @@ export const MESSAGES = {
     "save.failed": "保存失败：{error}",
   },
   en: {
-    "plugin.name": "Auto approval",
-    "plugin.summary": "Judge the risk of an agent's command, then allow it, ask you or stop it",
     "page.title": "Agent safety",
     "page.description": "Decision paths, approval model, guardrail timing and hard refusals",
     "state.loading": "Loading…",

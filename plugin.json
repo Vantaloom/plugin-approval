@@ -9,6 +9,13 @@
   "category": "tool",
   "summary": "自动判断智能体的命令能不能执行",
   "description": "智能体要执行的命令先在这里判断风险，安全的放行，有风险的再问你或拦下。自动审批和语义护栏各是一个插件，可以单独停用。",
+  "translations": {
+    "en": {
+      "name": "Command approval",
+      "summary": "Decides whether an agent's command may run",
+      "description": "Commands an agent wants to run are judged here first: safe ones go through, risky ones are asked about or stopped. Auto approval and the semantic guardrail are separate plugins and can be turned off on their own."
+    }
+  },
   "permissions": [
     "model",
     "filesystem",
