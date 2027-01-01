@@ -10,7 +10,6 @@ import (
 	"vantaloom.dev/proto/gen/vantaloom/plugins/jev/v1/jevv1connect"
 	"vantaloom.dev/proto/gen/vantaloom/plugins/model_gateway/v1/model_gatewayv1connect"
 	"vantaloom.dev/sdk/go/plugin"
-	"vantaloom.dev/sdk/go/transport"
 )
 
 // Mount starts builtin.jev.
@@ -25,7 +24,7 @@ func Mount(env plugin.RuntimeEnv, scope *plugin.Scope, mux *http.ServeMux) error
 	}
 	// Keeps the connection to the jev channel warm while it is wanted (service/warm_connection.go).
 	go svc.RunKeepAlive(scope.Context())
-	path, h := jevv1connect.NewJevServiceHandler(svc, transport.DefaultHandlerOptions()...)
+	path, h := jevv1connect.NewJevServiceHandler(svc, env.HandlerOptions()...)
 	mux.Handle(path, h)
 	return nil
 }

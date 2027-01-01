@@ -19,7 +19,6 @@ import (
 	"vantaloom.dev/proto/gen/vantaloom/storage/v1/storagev1connect"
 	"vantaloom.dev/sdk/go/convlife"
 	"vantaloom.dev/sdk/go/plugin"
-	"vantaloom.dev/sdk/go/transport"
 )
 
 // Mount starts builtin.auto-approval.
@@ -43,14 +42,14 @@ func Mount(env plugin.RuntimeEnv, scope *plugin.Scope, mux *http.ServeMux) error
 		return err
 	}
 	scope.OnDispose(svc.Close)
-	path, h := auto_approvalv1connect.NewAutoApprovalServiceHandler(svc, transport.DefaultHandlerOptions()...)
+	path, h := auto_approvalv1connect.NewAutoApprovalServiceHandler(svc, env.HandlerOptions()...)
 	mux.Handle(path, h)
 	// A deleted conversation's gate records go with it (service/conversation_data.go).
 	if env.KernelURL != "" {
 		go convlife.Follow(scope.Context(), "auto-approval", convs, svc.DropDeletedConversations, svc.ForgetConversation)
 	}
 	// Storage usage (L53): reached through the `storage.usage.auto-approval` capability, not a route.
-	usagePath, usageHandler := storagev1connect.NewStorageUsageProviderServiceHandler(service.NewStorageUsage(svc), transport.DefaultHandlerOptions()...)
+	usagePath, usageHandler := storagev1connect.NewStorageUsageProviderServiceHandler(service.NewStorageUsage(svc), env.HandlerOptions()...)
 	mux.Handle(usagePath, usageHandler)
 	return nil
 }
